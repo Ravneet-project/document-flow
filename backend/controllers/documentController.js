@@ -27,6 +27,7 @@ const createActivityLog = async ({
   });
 };
 
+// Upload and process PDF
 export const uploadDocument = async (req, res) => {
   let document = null;
 
@@ -179,7 +180,7 @@ export const uploadDocument = async (req, res) => {
       });
     }
 
-    // 13. Send email AFTER successful database save
+    // 13. Send email after successful database save
     let emailEvent = "email_failed";
     let emailLevel = "error";
     let emailMessage = "Email notification failed";
@@ -249,6 +250,61 @@ export const uploadDocument = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "PDF upload failed"
+    });
+  }
+};
+
+// Get all documents of logged-in user
+export const getAllDocuments = async (req, res) => {
+  try {
+    const documents = await Document.find({
+      userId: req.userId
+    })
+      .select("-text -sha256")
+      .sort({ _id: -1 });
+
+    return res.status(200).json({
+      success: true,
+      totalDocuments: documents.length,
+      documents
+    });
+
+  } catch (error) {
+    console.error("Fetch documents error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch documents"
+    });
+  }
+};
+
+// Get single document details of logged-in user
+export const getDocumentById = async (req, res) => {
+  try {
+    const document = await Document.findOne({
+      _id: req.params.id,
+      userId: req.userId
+    }).select("-sha256");
+
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      document
+    });
+
+  } catch (error) {
+    console.error("Fetch document error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch document details"
     });
   }
 };
